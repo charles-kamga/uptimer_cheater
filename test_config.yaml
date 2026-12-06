@@ -1,0 +1,31 @@
+targets:
+- name: Google
+  url: https://www.google.com
+  check_type: https
+  interval_seconds: 60
+  timeout_seconds: 10
+  expected_status_codes:
+  - 200
+  ssl_check_days_before_expiry: 30
+  latency_threshold_ms: 2000
+- name: GitHub API
+  url: https://api.github.com
+  check_type: https
+  interval_seconds: 120
+  timeout_seconds: 15
+  expected_status_codes:
+  - 200
+  ssl_check_days_before_expiry: 30
+  latency_threshold_ms: 3000
+telegram:
+  bot_token: YOUR_BOT_TOKEN_HERE
+  chat_id: YOUR_CHAT_ID_HERE
+  parse_mode: HTML
+  disable_web_page_preview: true
+storage:
+  type: sqlite
+  path: data/uptimer.db
+  retention_days: 30
+check_interval_seconds: 60
+max_concurrent_checks: 10
+log_level: INFO

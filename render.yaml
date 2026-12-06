@@ -1,0 +1,122 @@
+# Render Cron Job configuration for UpTimer
+# Deploy with: render deploy --config render.yaml
+# Or push to git and connect repo to Render
+#
+# This creates multiple Cron Jobs, each targeting a specific schedule.
+# The `once --schedule` flag filters targets by their human-readable schedule.
+
+services:
+  # Main cron job - runs every 30 min, checks targets with no schedule or "continuous"
+  - type: cron
+    name: uptimer-frequent
+    runtime: python3
+    buildCommand: |
+      pip install -r requirements.txt
+    startCommand: python -m uptimer -c config.yaml once --schedule "continuous"
+    schedule: "*/30 * * * *"  # Every 30 minutes
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+    disk:
+      name: uptimer-data
+      mountPath: /opt/render/project/src/data
+      sizeGB: 1
+
+  # Daily targets (every day / daily)
+  - type: cron
+    name: uptimer-daily
+    runtime: python3
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m uptimer -c config.yaml once --schedule "daily"
+    schedule: "0 6 * * *"  # Daily at 6:00 AM UTC
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+    disk:
+      name: uptimer-data
+      mountPath: /opt/render/project/src/data
+      sizeGB: 1
+
+  # Every 2 days
+  - type: cron
+    name: uptimer-every-2-days
+    runtime: python3
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m uptimer -c config.yaml once --schedule "every 2 days"
+    schedule: "0 6 */2 * *"  # Every 2 days at 6:00 AM UTC
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+    disk:
+      name: uptimer-data
+      mountPath: /opt/render/project/src/data
+      sizeGB: 1
+
+  # Every 5 days
+  - type: cron
+    name: uptimer-every-5-days
+    runtime: python3
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m uptimer -c config.yaml once --schedule "every 5 days"
+    schedule: "0 6 */5 * *"  # Every 5 days at 6:00 AM UTC
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+    disk:
+      name: uptimer-data
+      mountPath: /opt/render/project/src/data
+      sizeGB: 1
+
+  # Weekly targets
+  - type: cron
+    name: uptimer-weekly
+    runtime: python3
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m uptimer -c config.yaml once --schedule "weekly"
+    schedule: "0 6 * * 0"  # Every Sunday at 6:00 AM UTC
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+    disk:
+      name: uptimer-data
+      mountPath: /opt/render/project/src/data
+      sizeGB: 1
+
+  # Monthly targets
+  - type: cron
+    name: uptimer-monthly
+    runtime: python3
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m uptimer -c config.yaml once --schedule "monthly"
+    schedule: "0 6 1 * *"  # 1st of every month at 6:00 AM UTC
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+    disk:
+      name: uptimer-data
+      mountPath: /opt/render/project/src/data
+      sizeGB: 1

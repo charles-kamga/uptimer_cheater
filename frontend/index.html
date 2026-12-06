@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UpTimer Config Generator</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; background: #f5f5f5; }
+        .card { background: white; border-radius: 8px; padding: 24px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        h1 { color: #1a1a2e; margin-bottom: 8px; }
+        .subtitle { color: #666; margin-bottom: 24px; }
+        label { display: block; margin-bottom: 6px; font-weight: 500; color: #333; }
+        input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; margin-bottom: 16px; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: #4a90d9; box-shadow: 0 0 0 3px rgba(74,144,217,0.1); }
+        .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        @media (max-width: 600px) { .row { grid-template-columns: 1fr; } }
+        button { padding: 12px 24px; border: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+        .btn-primary { background: #4a90d9; color: white; }
+        .btn-primary:hover { background: #357abd; }
+        .btn-secondary { background: #e0e0e0; color: #333; }
+        .btn-secondary:hover { background: #d0d0d0; }
+        .btn-danger { background: #e74c3c; color: white; }
+        .btn-danger:hover { background: #c0392b; }
+        .targets-list { margin-top: 16px; }
+        .target-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; background: #fafafa; border-radius: 6px; margin-bottom: 8px; border: 1px solid #eee; }
+        .target-info { flex: 1; }
+        .target-name { font-weight: 600; color: #1a1a2e; }
+        .target-meta { font-size: 13px; color: #666; margin-top: 4px; }
+        .schedule-badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: 500; background: #e8f0fe; color: #4a90d9; }
+        .schedule-badge.continuous { background: #e8f5e9; color: #2e7d32; }
+        .output-section { margin-top: 24px; }
+        .output-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+        .tab-btn { padding: 8px 16px; background: #f0f0f0; border: none; border-radius: 6px 6px 0 0; cursor: pointer; font-size: 13px; }
+        .tab-btn.active { background: #4a90d9; color: white; }
+        .output-content { background: #1e1e1e; color: #d4d4d4; padding: 16px; border-radius: 0 0 6px 6px; font-family: 'Monaco', 'Menlo', monospace; font-size: 13px; line-height: 1.5; overflow-x: auto; white-space: pre-wrap; }
+        .help-text { font-size: 13px; color: #888; margin-top: -12px; margin-bottom: 16px; }
+        .empty-state { text-align: center; color: #999; padding: 40px 20px; }
+    </style>
+</head>
+<body>
+    <h1>⚙️ UpTimer Config Generator</h1>
+    <p class="subtitle">Génère ton <code>config.yaml</code> et <code>render.yaml</code> pour déployer sur Render Cron Jobs</p>
+
+    <!-- Add Target Form -->
+    <div class="card">
+        <h2>➕ Ajouter une cible</h2>
+        <div class="row">
+            <div>
+                <label>URL du service à réveiller</label>
+                <input type="url" id="urlInput" placeholder="https://mon-app.onrender.com" required>
+            </div>
+            <div>
+                <label>Nom (optionnel)</label>
+                <input type="text" id="nameInput" placeholder="Auto-généré depuis l'URL">
+            </div>
+        </div>
+        <div class="row">
+            <div>
+                <label>Type de vérification</label>
+                <select id="typeSelect">
+                    <option value="https">HTTPS (recommandé)</option>
+                    <option value="http">HTTP</option>
+                    <option value="ssl">SSL seulement</option>
+                </select>
+            </div>
+            <div>
+                <label>Cadence de réveil</label>
+                <select id="scheduleSelect">
+                    <option value="">Continu (toutes les 30 min)</option>
+                    <option value="every 2 days">Tous les 2 jours</option>
+                    <option value="every 3 days">Tous les 3 jours</option>
+                    <option value="every 5 days">Tous les 5 jours</option>
+                    <option value="daily">Quotidien</option>
+                    <option value="weekly">Hebdomadaire</option>
+                    <option value="monthly">Mensuel</option>
+                </select>
+            </div>
+        </div>
+        <button class="btn-primary" onclick="addTarget()">Ajouter la cible</button>
+    </div>
+
+    <!-- Targets List -->
+    <div class="card">
+        <h2>📋 Cibles configurées (<span id="targetCount">0</span>)</h2>
+        <div id="targetsList" class="targets-list">
+            <div class="empty-state">Aucune cible pour l'instant. Ajoute ta première URL ci-dessus.</div>
+        </div>
+    </div>
+
+    <!-- Output Configs -->
+    <div class="card">
+        <h2>📄 Configuration générée</h2>
+        <div class="help-text">Copie ces fichiers dans ton repo Git, puis connecte le repo à Render.</div>
+        <div class="output-tabs">
+            <button class="tab-btn active" onclick="showTab('config')">config.yaml</button>
+            <button class="tab-btn" onclick="showTab('render')">render.yaml</button>
+            <button class="tab-btn" onclick="showTab('env')">Variables d'env</button>
+        </div>
+        <div id="outputConfig" class="output-content"></div>
+        <div id="outputRender" class="output-content" style="display:none;"></div>
+        <div id="outputEnv" class="output-content" style="display:none;"></div>
+        <div style="margin-top: 12px; display: flex; gap: 8px;">
+            <button class="btn-secondary" onclick="downloadConfig()">⬇️ Télécharger config.yaml</button>
+            <button class="btn-secondary" onclick="downloadRender()">⬇️ Télécharger render.yaml</button>
+            <button class="btn-secondary" onclick="loadConfig()">📂 Charger config.yaml</button>
+        </div>
+    </div>
+
+    <!-- Instructions -->
+    <div class="card">
+        <h2>🚀 Déploiement sur Render</h2>
+        <ol style="line-height: 2; color: #444;">
+            <li>Pousse ton repo (avec <code>config.yaml</code>, <code>render.yaml</code>, <code>requirements.txt</code>) sur GitHub/GitLab</li>
+            <li>Sur Render : <strong>New +</strong> → <strong>Blueprint</strong> → Connecte ton repo</li>
+            <li>Render détecte le <code>render.yaml</code> et propose de créer les Cron Jobs</li>
+            <li>Dans chaque Cron Job : ajoute les <strong>Environment Variables</strong> :</li>
+            <ul style="margin: 8px 0 16px 20px; color: #666;">
+                <li><code>TELEGRAM_BOT_TOKEN</code> (depuis @BotFather)</li>
+                <li><code>TELEGRAM_CHAT_ID</code> (depuis @userinfobot)</li>
+            </ul>
+            <li>Valide → Render déploie et lance les Cron Jobs selon leurs plannings</li>
+        </ol>
+        <p style="color: #666; font-size: 14px;">💡 Le disque persistant <code>uptimer-data</code> garde la base SQLite entre les exécutions.</p>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,159 @@
+Metadata-Version: 2.4
+Name: uptimer
+Version: 1.0.0
+Summary: Website uptime monitoring tool
+Author: Charles
+License: MIT
+Requires-Python: >=3.10
+Description-Content-Type: text/markdown
+Requires-Dist: aiohttp>=3.9.0
+Requires-Dist: PyYAML>=6.0
+Requires-Dist: certifi>=2024.0.0
+Provides-Extra: dev
+Requires-Dist: pytest>=7.0; extra == "dev"
+Requires-Dist: pytest-asyncio>=0.21; extra == "dev"
+
+# UpTimer
+
+A Python-based website uptime monitoring tool with HTTP/SSL checks, latency tracking, and Telegram notifications.
+
+## Features
+
+- **HTTP/HTTPS Monitoring**: Check website availability with customizable status codes
+- **SSL Certificate Monitoring**: Track certificate expiry with configurable warning thresholds
+- **Latency Tracking**: Monitor response times with alert thresholds
+- **Telegram Notifications**: Real-time alerts via Telegram Bot API
+- **Historical Data**: SQLite storage with uptime statistics
+- **Flexible Configuration**: YAML-based config with multiple targets
+
+## Installation
+
+```bash
+# Clone or navigate to the project
+cd UpTimer_Google
+
+# Install dependencies
+pip install -r requirements.txt
+```
+
+## Configuration
+
+1. Copy the sample config or run `python -m uptimer init`:
+   ```bash
+   python -m uptimer init config.yaml
+   ```
+
+2. Edit `config.yaml` with your targets and Telegram credentials:
+   - Get a bot token from [@BotFather](https://t.me/BotFather)
+   - Get your chat ID from [@userinfobot](https://t.me/userinfobot)
+
+## Usage
+
+### Run continuously (daemon mode)
+```bash
+python -m uptimer run -c config.yaml
+```
+
+### Run a single check cycle
+```bash
+python -m uptimer once -c config.yaml
+```
+
+### Show uptime statistics
+```bash
+python -m uptimer stats -c config.yaml --hours 24
+```
+
+## Configuration Options
+
+### Targets
+Each target supports:
+- `name`: Display name
+- `url`: Full URL to monitor
+- `check_type`: `http`, `https`, or `ssl`
+- `interval_seconds`: Check interval
+- `timeout_seconds`: Request timeout
+- `expected_status_codes`: List of acceptable HTTP status codes
+- `ssl_check_days_before_expiry`: Days before expiry to warn
+- `latency_threshold_ms`: Alert threshold for response time
+- `headers`: Custom HTTP headers
+- `follow_redirects`: Follow HTTP redirects
+- `verify_ssl`: Verify SSL certificates
+
+### Telegram
+- `bot_token`: From @BotFather
+- `chat_id`: Your chat ID
+- `parse_mode`: `HTML` or `Markdown`
+- `disable_web_page_preview`: Hide link previews
+
+### Storage
+- `type`: Currently only `sqlite`
+- `path`: Database file path
+- `retention_days`: How long to keep history
+
+## Project Structure
+
+```
+UpTimer_Google/
+├── config.yaml              # Configuration file
+├── requirements.txt         # Python dependencies
+├── README.md               # This file
+├── config/
+│   ├── schema.py           # Configuration dataclasses
+│   └── loader.py           # Config loading/parsing
+├── uptimer/
+│   ├── __init__.py
+│   ├── __main__.py         # Entry point
+│   ├── core/
+│   │   ├── checker.py      # HTTP/SSL checking logic
+│   │   └── app.py          # Main application orchestrator
+│   ├── notifiers/
+│   │   └── telegram.py     # Telegram bot notifier
+│   ├── storage/
+│   │   └── sqlite.py       # SQLite storage backend
+│   └── cli/
+│       └── main.py         # CLI commands
+└── tests/
+    └── (test files)
+```
+
+## Running as a Service
+
+### Systemd (Linux)
+Create `/etc/systemd/system/uptimer.service`:
+```ini
+[Unit]
+Description=UpTimer Website Monitor
+After=network.target
+
+[Service]
+Type=simple
+User=youruser
+WorkingDirectory=/path/to/UpTimer_Google
+ExecStart=/usr/bin/python -m uptimer run -c config.yaml
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Enable and start:
+```bash
+sudo systemctl enable uptimer
+sudo systemctl start uptimer
+```
+
+### Docker
+```dockerfile
+FROM python:3.11-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install -r requirements.txt
+COPY . .
+CMD ["python", "-m", "uptimer", "run", "-c", "config.yaml"]
+```
+
+## License
+
+MIT License
