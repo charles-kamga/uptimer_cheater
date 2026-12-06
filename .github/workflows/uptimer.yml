@@ -1,0 +1,227 @@
+name: UpTimer Scheduled Checks
+
+on:
+  schedule:
+    # Frequent: every 30 minutes - checks continuous targets
+    - cron: '*/30 * * * *'
+    # Daily: 6:00 AM UTC - checks daily targets
+    - cron: '0 6 * * *'
+    # Every 2 days: 6:00 AM UTC
+    - cron: '0 6 */2 * *'
+    # Every 3 days: 6:00 AM UTC
+    - cron: '0 6 */3 * *'
+    # Every 5 days: 6:00 AM UTC
+    - cron: '0 6 */5 * *'
+    # Weekly: Sunday 6:00 AM UTC
+    - cron: '0 6 * * 0'
+    # Monthly: 1st of month 6:00 AM UTC
+    - cron: '0 6 1 * *'
+  workflow_dispatch:  # Allow manual trigger
+
+jobs:
+  # Determine which schedule triggered this run
+  determine-schedule:
+    name: Determine Schedule
+    runs-on: ubuntu-latest
+    outputs:
+      schedule: ${{ steps.set-schedule.outputs.schedule }}
+    steps:
+      - name: Determine schedule from cron
+        id: set-schedule
+        run: |
+          # Map GitHub Actions cron context to our schedule names
+          # Since we can't easily detect which cron triggered, we use a heuristic
+          # based on the current time. For manual triggers, default to "continuous"
+
+          # For now, we'll run all applicable schedules in parallel jobs below
+          # This job just passes through - real logic is in the check jobs
+          echo "schedule=auto" >> $GITHUB_OUTPUT
+
+  # Frequent checks (every 30 min) - continuous targets
+  check-frequent:
+    name: Check Frequent (every 30min)
+    needs: determine-schedule
+    if: github.event_name == 'schedule' && github.event.schedule == '*/30 * * * *' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run frequent checks (continuous targets)
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python -m uptimer -c config.yaml once --schedule "continuous"
+
+  # Daily checks (6 AM daily)
+  check-daily:
+    name: Check Daily (6 AM)
+    needs: determine-schedule
+    if: github.event_name == 'schedule' && github.event.schedule == '0 6 * * *' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run daily checks
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python -m uptimer -c config.yaml once --schedule "daily"
+
+  # Every 2 days checks (6 AM)
+  check-every-2-days:
+    name: Check Every 2 Days (6 AM)
+    needs: determine-schedule
+    if: github.event_name == 'schedule' && github.event.schedule == '0 6 */2 * *' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run every 2 days checks
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python -m uptimer -c config.yaml once --schedule "every 2 days"
+
+  # Every 3 days checks (6 AM)
+  check-every-3-days:
+    name: Check Every 3 Days (6 AM)
+    needs: determine-schedule
+    if: github.event_name == 'schedule' && github.event.schedule == '0 6 */3 * *' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run every 3 days checks
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python -m uptimer -c config.yaml once --schedule "every 3 days"
+
+  # Every 5 days checks (6 AM)
+  check-every-5-days:
+    name: Check Every 5 Days (6 AM)
+    needs: determine-schedule
+    if: github.event_name == 'schedule' && github.event.schedule == '0 6 */5 * *' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run every 5 days checks
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python -m uptimer -c config.yaml once --schedule "every 5 days"
+
+  # Weekly checks (Sunday 6 AM)
+  check-weekly:
+    name: Check Weekly (Sunday 6 AM)
+    needs: determine-schedule
+    if: github.event_name == 'schedule' && github.event.schedule == '0 6 * * 0' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run weekly checks
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python -m uptimer -c config.yaml once --schedule "weekly"
+
+  # Monthly checks (1st of month 6 AM)
+  check-monthly:
+    name: Check Monthly (1st 6 AM)
+    needs: determine-schedule
+    if: github.event_name == 'schedule' && github.event.schedule == '0 6 1 * *' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run monthly checks
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python -m uptimer -c config.yaml once --schedule "monthly"
